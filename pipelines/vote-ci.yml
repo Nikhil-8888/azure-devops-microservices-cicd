@@ -1,0 +1,48 @@
+trigger:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - vote/*
+
+pool:
+  name: 'Default'
+
+variables:
+  imageRepository: 'voting-app-vote'
+  containerRegistry: 'acrnikhil8888.azurecr.io'
+  dockerfilePath: 'vote/Dockerfile'
+  tag: '$(Build.BuildId)'
+
+stages:
+  - stage: BuildAndScan
+    displayName: 'Build, Scan & Push Vote Image'
+    jobs:
+      - job: BuildVote
+        displayName: 'Docker Build & Trivy Scan'
+        steps:
+          - task: Docker@2
+            displayName: 'Build Docker Image'
+            inputs:
+              containerRegistry: 'acr-service-connection'
+              repository: '$(imageRepository)'
+              command: 'build'
+              Dockerfile: '$(dockerfilePath)'
+              tags: |
+                $(tag)
+                latest
+
+          - script: |
+              trivy image --exit-code 0 --severity HIGH,CRITICAL $(containerRegistry)/$(imageRepository):$(tag)
+            displayName: 'Run Trivy Vulnerability Scan'
+
+          - task: Docker@2
+            displayName: 'Push Image to ACR'
+            inputs:
+              containerRegistry: 'acr-service-connection'
+              repository: '$(imageRepository)'
+              command: 'push'
+              tags: |
+                $(tag)
+                latest
