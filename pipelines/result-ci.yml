@@ -1,0 +1,33 @@
+trigger:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - result/*
+
+pool:
+  name: 'Default'
+
+variables:
+  imageRepository: 'voting-app-result'
+  containerRegistry: 'acrnikhil8888.azurecr.io'
+  dockerfilePath: 'result/Dockerfile'
+  tag: '$(Build.BuildId)'
+
+stages:
+  - stage: BuildAndPush
+    displayName: 'Build & Push Result Service'
+    jobs:
+      - job: BuildResult
+        steps:
+          - task: Docker@2
+            displayName: 'Build and Push to ACR'
+            inputs:
+              containerRegistry: 'acr-service-connection'
+              repository: '$(imageRepository)'
+              command: 'buildAndPush'
+              Dockerfile: '$(dockerfilePath)'
+              tags: |
+                $(tag)
+                latest
